@@ -30,10 +30,13 @@ from y_web.sdk import (
 )
 from y_web.sdk import gettext as _
 from y_web.sdk import services
+from .scenario_design import build_driver
 
 
 class PhotoSharing(PlatformProvider):
     key = "photo_sharing"
+    #: Scenario Design plugin: the driver that serves this platform (None when the plugin is absent)
+    scenario_design_driver = staticmethod(build_driver)
     admin_css = ("css/photo-admin.css",)
     #: texts of the plugin catalogue / repository metadata that the core translation catalogue carries
     catalog_texts = (
