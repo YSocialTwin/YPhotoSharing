@@ -264,6 +264,15 @@ class PhotoSharing(PlatformProvider):
     def attach_routes(self):
         importlib.import_module(f"{__package__}.routes")
 
+    def viewer_user(self, experiment: Any) -> Any:
+        """The photo user the page is rendered for (admin impersonation included), or ``None``."""
+        from .routes.social_photo import _photo_active_user
+
+        try:
+            return _photo_active_user(experiment)
+        except Exception:
+            return None
+
     def entry_url(self, exp_id: int, user_id: int) -> Optional[str]:
         return f"/{exp_id}/photo/feed/all/feed/rf/1"
 
