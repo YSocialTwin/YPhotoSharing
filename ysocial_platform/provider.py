@@ -247,8 +247,7 @@ class PhotoSharing(PlatformProvider):
 
     def carries_population_fields(self, population):
         from sqlalchemy import select
-        from y_web import db
-        from y_web.src.models import Agent_Ext, Agent_Population
+        from y_web.sdk.models import Agent_Ext, Agent_Population, db
 
         return bool(
             db.session.scalar(
