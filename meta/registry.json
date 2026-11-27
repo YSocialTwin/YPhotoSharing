@@ -1,7 +1,7 @@
 {
   "platform": {
     "key": "photo_sharing",
-    "api_version": "1.5",
+    "api_version": "1.6",
     "provider": "ysocial_platform.provider:PhotoSharing"
   }
 }

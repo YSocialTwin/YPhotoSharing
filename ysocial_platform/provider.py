@@ -317,6 +317,11 @@ class PhotoSharing(PlatformProvider):
     extra_prompt_files = ("prompts_ygram.json",)
     prompt_pack = ("prompts_ygram.json", "prompts_ygram.json")
 
+    def prompt_pack_roots(self) -> tuple:
+        """Folders with the platform's own prompts (``PLATFORM_API`` 1.6)."""
+        folder = getattr(self, "package_dir", None)
+        return (Path(folder) / "prompts",) if folder else ()
+
     def experiment_prompt_pack(self, simulator_type: str) -> Tuple[str, str]:
         return self.prompt_pack
 
