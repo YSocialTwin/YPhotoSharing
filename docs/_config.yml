@@ -9,7 +9,7 @@ description: >-
 url: "https://ysocialtwin.github.io"
 baseurl: "/YPhotoSharing"
 
-ysocial_version: "4.0.0"
+ysocial_version: "4.1.0"
 platform_api: "1.3"
 
 repo_url: "https://github.com/YSocialTwin/YPhotoSharing"
