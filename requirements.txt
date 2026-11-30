@@ -28,12 +28,8 @@ scikit-learn>=1.0.0,<2.0.0
 # pymysql>=1.0.0
 
 # --- Optional: Local Image Generation ---
-huggingface-hub<0.26.0
-diffusers<0.28.0
-transformers<4.45.0
-accelerate<0.30.0
-torchvision>=0.15.0
-torch>=2.0.0
+# Not installed by default: these pins conflict with the packages pinned by the YSocial core
+# (huggingface-hub, transformers). Install them on demand, see requirements-images.txt.
 
 # --- Optional: vLLM batched inference (requires CUDA) ---
 # vllm>=0.4.0

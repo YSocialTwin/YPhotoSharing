@@ -1,0 +1,12 @@
+# Optional: local image generation (Stable Diffusion) for YPhotoSharing.
+#
+#   python -m pip install -r requirements-images.txt
+#
+# These versions are older than the ones pinned by the YSocial core: install this file in a
+# separate environment, or expect pip to downgrade huggingface-hub and transformers.
+huggingface-hub<0.26.0
+diffusers<0.28.0
+transformers<4.45.0
+accelerate<0.30.0
+torchvision>=0.15.0
+torch>=2.0.0
