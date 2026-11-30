@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- Installing the platform from the YSocial Plugins page failed (`ResolutionImpossible`): `requirements.txt` pinned `huggingface-hub<0.26` and `transformers<4.45` for local image generation, which conflict with the packages the core pins. Those optional dependencies moved to `requirements-images.txt`.
 - LLM endpoints that need an API key (OpenAI, DeepSeek, authenticated Ollama): `LLMService` kept only the native Ollama protocol over plain `http` and ignored `llm_api_key`. `LLM_interactions/chat_model.py` keeps the scheme and path of `address`, sends the key as a bearer token and speaks the OpenAI-compatible protocol (`langchain-openai`) to hosted providers (`llm.api_format`: `auto`, `openai`, `ollama`); the batch service sends the key to Ollama too and does not probe Ollama's API on OpenAI-style endpoints.
 
 ### Added
