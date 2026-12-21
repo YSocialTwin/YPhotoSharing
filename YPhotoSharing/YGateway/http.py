@@ -6,6 +6,7 @@ JSON of at most 6 MiB (a photo may travel as base64)."""
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import json
 import logging
 import threading
@@ -18,6 +19,16 @@ from .core import HumanGateway
 logger = logging.getLogger("YPhotoSharing.Gateway")
 MAX_BODY = 6 * 1024 * 1024
 TOKEN_HEADER = "X-YPS-Gateway-Token"
+
+
+def is_loopback(host: str) -> bool:
+    """True for 127.0.0.0/8, ::1 and ``localhost``: the gateway never listens on another interface."""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def dispatch(gw: HumanGateway, method: str, parts: list, q: dict, body: dict):
@@ -102,6 +113,8 @@ class _Handler(BaseHTTPRequestHandler):
 
 def serve(gateway: HumanGateway, token: str, host: str = "127.0.0.1", port: int = 0) -> GatewayHTTPServer:
     """Start the gateway on a background thread and return the server (`server_address` has the port)."""
+    if not is_loopback(host):
+        raise ValueError("the gateway listens on a loopback address only")
     server = GatewayHTTPServer((host, port), gateway, token)
     threading.Thread(target=server.serve_forever, name="yps-gateway", daemon=True).start()
     return server

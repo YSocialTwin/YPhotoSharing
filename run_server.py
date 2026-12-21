@@ -17,11 +17,17 @@ import sys
 import time
 from pathlib import Path
 
-import ray
+from YPhotoSharing.ray_utils import configure_ray_environment
 
-from YPhotoSharing.common_utils import validate_config_directory, setup_logging
-from YPhotoSharing.utils.init_db import database_exists, initialize_database
-from YPhotoSharing.YServer.server import OrchestratorServer
+# Before the first "import ray": Ray reads RAY_AUTH_MODE when it is imported.
+configure_ray_environment()
+
+import ray  # noqa: E402
+
+from YPhotoSharing.common_utils import validate_config_directory, setup_logging  # noqa: E402
+from YPhotoSharing.utils.init_db import database_exists, initialize_database  # noqa: E402
+from YPhotoSharing.YServer.server import OrchestratorServer  # noqa: E402
+from YPhotoSharing.ray_security import init_server_cluster  # noqa: E402
 
 logger = logging.getLogger("YPhotoSharing.Server")
 
@@ -72,12 +78,9 @@ def main():
         print("--- 💾 Using existing database ---")
 
     # Start Ray
-    try:
-        ray.init(address="auto", namespace=namespace, include_dashboard=False)
-        print("--- Reusing existing Ray cluster ---")
-    except Exception:
-        ray.init(namespace=namespace, include_dashboard=False)
-        print("--- Started new Ray cluster ---")
+    # Joins a cluster started by this installation, else starts one; refuses exposed ports.
+    _, joined = init_server_cluster(ray, None, namespace=namespace, include_dashboard=False)
+    print("--- Reusing existing Ray cluster ---" if joined else "--- Started new Ray cluster ---")
 
     # Write connection info for clients
     gcs_address = ray.get_runtime_context().gcs_address

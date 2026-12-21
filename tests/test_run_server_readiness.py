@@ -48,6 +48,8 @@ def test_photo_sharing_server_writes_ray_ready_marker(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "initialize_database", lambda *args, **kwargs: True)
     monkeypatch.setattr(module, "OrchestratorServer", _FakeServer)
     monkeypatch.setattr(module.ray, "init", lambda *args, **kwargs: None)
+    # Ray is faked: skip the exposure checks of ray_security (tested in test_ray_security.py)
+    monkeypatch.setattr(module, "init_server_cluster", lambda *args, **kwargs: (None, False))
     monkeypatch.setattr(module.ray, "get_runtime_context", lambda: _FakeRuntimeContext())
     monkeypatch.setattr(module.ray, "get", lambda value: value)
     monkeypatch.setattr(module.ray, "get_actor", lambda *args, **kwargs: (_ for _ in ()).throw(ValueError()))

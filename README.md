@@ -159,6 +159,44 @@ python scripts/export_content_cascade.py --db example/yphotosharing.db --out exa
 
 People can take part through a local gateway, online (`run_gateway.py`) or with the server stopped (`run_offline_gateway.py`); see [docs/human-gateway.md](docs/human-gateway.md).
 
+## Ray network security
+
+On Linux a plain `ray.init()` opens the Ray ports (GCS, raylet, workers and the dashboard agent, whose job API runs
+shell commands) on every network interface. Exposed, unauthenticated Ray clusters are attacked on the Internet
+(ShadowRay, SANSAR): one HTTP request is enough to run code on the host. The entry points of this repository
+therefore apply a fixed policy (`ray_security.py`) before Ray starts:
+
+- **Local mode (default).** Every Ray port listens on `127.0.0.1` and token authentication is on
+  (`RAY_AUTH_MODE=token`). The token is created once in `$YSOCIAL_HOME/ray/auth_token` (`~/.ysocial/ray/auth_token`
+  without YSocial) with mode `0600`; YSocial passes it to every process it starts.
+- **No unknown clusters.** `"address": "auto"` joins only a cluster started by another server of the same
+  installation, never one found on the machine.
+- **Checked at start.** If a Ray port is reachable from the network, or a configured address is on another machine
+  outside cluster mode, the server, client or gateway stops with an explanation.
+
+`RAY_AUTH_MODE=disabled` is still accepted in local mode (for tests), with a warning: ports stay on loopback, but any
+local user could submit code.
+
+A script of yours that joins a running experiment (`ray.init(address=...)`) must apply the same policy first,
+before `import ray`: call `configure_ray_security()` from `ray_security.py`, or export
+`RAY_ENABLE_WINDOWS_OR_OSX_CLUSTER=0` and `RAY_AUTH_TOKEN_PATH` (the token file above). Otherwise Ray looks for the
+cluster on the public interface and the connection hangs.
+
+### Running across machines
+
+Set on every machine, before starting any process:
+
+```bash
+export YSOCIAL_RAY_MODE=cluster
+export RAY_AUTH_MODE=token
+export RAY_AUTH_TOKEN_PATH=/path/to/shared/auth_token   # the same token everywhere, mode 0600
+# optional, recommended: TLS between the nodes
+export RAY_USE_TLS=1 RAY_TLS_SERVER_CERT=... RAY_TLS_SERVER_KEY=... RAY_TLS_CA_CERT=...
+```
+
+Keep the nodes on a private network or VPN, allow the Ray ports only from the other nodes in the firewall, keep the
+dashboard on `127.0.0.1` and never use a public IP address. Cluster mode refuses `RAY_AUTH_MODE=disabled`.
+
 ## Configuration
 
 Configure your experiment: navigate to the `example/` directory. Modify `server_config.json`, `client_config.json`, `agents.json`, and `prompts_ygram.json` to define your population size, LLM endpoints, prompt templates, and simulation length. The `agents.json` file follows the YSimulator-style `agents` / `generation_config` layout and accepts the same demographic, personality, opinion, and activity fields, plus photo-sharing extras such as `photo_sharing.cover_image`, `photo_sharing.story_visibility`, and `photo_sharing.creator_tier`. `story_visibility` supports `public`, `followers`, and `private`, while `creator_tier` can be used to distinguish standard creators from higher-profile accounts such as `pro` or `influencer`; both fields are included in the prompt persona and can bias story/post generation and visibility-related behavior. The prompt persona is then enriched with the full record, so fields like `custom_features` and `photo_sharing.favorite_filters` can influence generation without needing a separate `cluster` field. Lifecycle settings such as churn and new-user injection are controlled from `client_config.json` under `simulation.agents` and are disabled by default. Ensure your `client_config.json` includes simulation parameters for features like `opinion_dynamics` and `discussion_topics` if you wish to use them. The annotation toggles are also exposed here: `simulation.enable_sentiment`, `simulation.enable_emotion_annotation`, `simulation.enable_toxicity`, and `simulation.perspective_api_key`.

@@ -19,11 +19,17 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-import ray
+from YPhotoSharing.ray_utils import configure_ray_environment
 
-from YPhotoSharing.common_utils import validate_config_directory, setup_logging
-from YPhotoSharing.YClient.client import SimulationClient
-from YPhotoSharing.YClient.simulation.bootstrap import normalize_agent_population_document
+# Before the first "import ray": Ray reads RAY_AUTH_MODE when it is imported.
+configure_ray_environment()
+
+import ray  # noqa: E402
+
+from YPhotoSharing.common_utils import validate_config_directory, setup_logging  # noqa: E402
+from YPhotoSharing.YClient.client import SimulationClient  # noqa: E402
+from YPhotoSharing.YClient.simulation.bootstrap import normalize_agent_population_document  # noqa: E402
+from YPhotoSharing.ray_security import find_reusable_cluster, join_cluster  # noqa: E402
 
 logger = logging.getLogger("YPhotoSharing.Client")
 
@@ -98,12 +104,17 @@ def main():
     address = config.get("address", "auto")
     if ray_config_file.exists() and address == "auto":
         address = ray_config_file.read_text().strip()
+    if address == "auto":  # never join an unknown cluster: only one started by this installation
+        address = find_reusable_cluster()
+        if not address:
+            print("❌ No ray_config.temp and no running server cluster: start the server first.")
+            sys.exit(1)
 
     from YPhotoSharing import prompt_store
 
     prompt_language = prompt_store.use_language_from_folder(config_dir)
     ray_env = {"runtime_env": {"env_vars": prompt_store.env_for_workers()}} if prompt_store.env_for_workers() else {}
-    ray.init(address=address, namespace=namespace, include_dashboard=False, **ray_env)
+    join_cluster(ray, address, namespace=namespace, include_dashboard=False, **ray_env)
     print(f"--- 🔗 Connected to Ray cluster ---")
 
     server_name = config.get("server_name", "Orchestrator")
